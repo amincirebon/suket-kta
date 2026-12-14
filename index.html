@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Suket Perpanjangan KTA - PT. Caraka Sakti Utama</title>
+    <!-- Favicon Logo Google Drive -->
+    <link id="dynamic-favicon" rel="icon" type="image/jpeg" href="https://lh3.googleusercontent.com/d/1eKEYShAbQlpqsyFExH8mNPcVRAJoxxYP">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter untuk UI & Tinos (Times New Roman metric-compatible) untuk Dokumen Resmi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- QRCode.js untuk QR Code Tanda Tangan Digital -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- html2pdf.js untuk ekspor PDF A4 1 lembar & kirim ke Google Apps Script -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* Font Dokumen Resmi */
+        .font-surat {
+            font-family: 'Times New Roman', 'Tinos', Times, serif;
+        }
+        .font-ui {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Mode Logo Kop Surat: In Front of Text */
+        .kop-logo-layer {
+            position: relative;
+            z-index: 25;
+        }
+        .kop-logo-front {
+            position: relative;
+            z-index: 30;
+        }
+        .kop-logo-front .kop-logo-badge {
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+            background: rgba(255, 255, 255, 0.94);
+            border-radius: 8px;
+            padding: 3px;
+        }
+        .kop-text-layer {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Ukuran Kertas A4 Tepat 1 Lembar */
+        .a4-paper {
+            width: 210mm;
+            height: 297mm;
+            max-height: 297mm;
+            padding: 15mm 20mm 15mm 20mm;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            color: #000000;
+            position: relative;
+            box-sizing: border-box;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        /* Garis Ganda Kop Surat Resmi Indonesia */
+        .kop-border {
+            border-top: 3.5px solid #000000;
+            border-bottom: 1.2px solid #000000;
+            height: 3px;
+            margin-top: 7px;
+            margin-bottom: 14px;
+        }
+
+        /* Pengaturan Khusus Print / Cetak PDF - Ketat 1 Halaman A4 */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0 !important;
+            }
+            html, body {
+                width: 210mm !important;
+                height: 297mm !important;
+                max-height: 297mm !important;
+                overflow: hidden !important;
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+            main {
+                display: block !important;
+                min-height: 0 !important;
+                height: 297mm !important;
+                overflow: hidden !important;
+            }
+            .print-container {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                display: block !important;
+                background: white !important;
+                overflow: hidden !important;
+            }
+            .a4-wrapper {
+                transform: none !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                display: block !important;
+                overflow: hidden !important;
+            }
+            .a4-paper {
+                width: 210mm !important;
+                height: 297mm !important;
+                max-height: 297mm !important;
+                margin: 0 !important;
+                padding: 15mm 20mm 15mm 20mm !important;
+                box-shadow: none !important;
+                border: none !important;
+                overflow: hidden !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+        }
+
+        /* Custom Scrollbar untuk Panel Input */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-ui antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header Aplikasi (Sembunyi saat Print) -->
+    <header class="no-print bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-white border border-amber-400/50 flex items-center justify-center overflow-hidden p-1 shadow-sm flex-shrink-0">
+                    <img id="navbar-logo-img"
+                        src="https://lh3.googleusercontent.com/d/1eKEYShAbQlpqsyFExH8mNPcVRAJoxxYP"
+                        alt="Logo Caraka Web"
+                        class="w-full h-full object-contain"
+                        onerror="handleNavbarLogoFallback(this)">
+                    <svg id="navbar-logo-svg" viewBox="0 0 300 315" class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 85 12 L 215 12 L 286 52 C 266 92 268 148 273 196 C 278 242 230 278 150 307 C 70 278 22 242 27 196 C 32 148 34 92 14 52 Z" fill="#2e3176"/>
+                        <path d="M 87 19 L 213 19 L 273 53 L 27 53 Z" fill="#a28312"/>
+                        <text x="150" y="45" text-anchor="middle" fill="#ffffff" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="29" letter-spacing="7">CARAKA</text>
+                        <polygon points="150,68 157,91 182,91 162,105 169,128 150,114 131,128 138,105 118,91 143,91" fill="#b78f0c"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">
+                        PT. CARAKA SAKTI UTAMA
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400">
+                        Pusat Pendidikan Satpam Jawa Barat &bull; Surat Keterangan Perpanjangan KTA
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" onclick="resetForm(false)" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-700 cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Reset Form</span>
+                </button>
+                <button type="button" onclick="handlePrint()" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 bg-amber-400 hover:bg-amber-300 active:bg-amber-500 rounded-lg shadow-sm transition-all cursor-pointer">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Cetak / Simpan PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout: Kiri Form Data Anggota, Kanan Pratinjau A4 -->
+    <main class="max-w-[1600px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-4rem)]">
+        
+        <!-- KOLOM KIRI: Panel Input Data Anggota Saja (Sembunyi saat Print) -->
+        <aside class="no-print w-full lg:w-[440px] xl:w-[480px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex-shrink-0 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto">
+            <div class="p-5 sm:p-6 space-y-6">
+
+                <!-- Judul Bagian Langsung ke Data Anggota -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Data Anggota Satpam</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Lengkapi data anggota untuk cetak surat keterangan</p>
+                        </div>
+                        
+                    </div>
+
+                    <!-- 1. Nama -->
+                    <div>
+                        <label for="input-nama" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            1. Nama
+                        </label>
+                        <input type="text" id="input-nama"
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            placeholder="Masukkan nama lengkap">
+                    </div>
+
+                    <!-- 2. Nomor KTA -->
+                    <div>
+                        <label for="input-no-kta" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            2. Nomor KTA
+                        </label>
+                        <input type="text" id="input-no-kta"
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            placeholder="Contoh: 18080/KTA SATPAM/XII/2026/DIT BINMAS">
+                    </div>
+
+                    <!-- 3. Nomor Registrasi Satpam -->
+                    <div>
+                        <label for="input-no-reg-satpam" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            3. Nomor Registrasi Satpam
+                        </label>
+                        <input type="text" id="input-no-reg-satpam"
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            placeholder="Contoh: 10.23.705141">
+                    </div>
+
+                    <!-- 4. Tanggal Terbit -->
+                    <div>
+                        <label for="input-tgl-terbit" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            4. Tanggal Terbit
+                        </label>
+                        <input type="date" id="input-tgl-terbit"
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
+                    </div>
+
+                    <!-- 5. Tanggal Kadaluarsa -->
+                    <div>
+                        <label for="input-tgl-kadaluarsa" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            5. Tanggal Kadaluarsa
+                        </label>
+                        <input type="date" id="input-tgl-kadaluarsa"
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
+                    </div>
+
+                    <!-- 6. Alamat -->
+                    <div>
+                        <label for="input-alamat" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            6. Alamat
+                        </label>
+                        <input type="text" id="input-alamat"
+                            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                            placeholder="Masukkan alamat lengkap">
+                    </div>
+                </div>
+               
+
+                <!-- Tombol Aksi Utama -->
+                <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2.5">
+                    <button type="button" onclick="resetForm(false)" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm rounded-xl border border-slate-300 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        Reset Form
+                    </button>
+                    <button type="button" onclick="handlePrint()" class="flex-1 py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl transition-colors inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                        <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i>
+                        Cetak / Print A4
+                    </button>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- KOLOM KANAN: Area Pratinjau Dokumen Resmi A4 -->
+        <section class="print-container flex-1 bg-slate-200/80 p-4 sm:p-8 lg:p-10 overflow-x-auto flex flex-col items-center">
+            
+            <!-- Toolbar Kecil Pratinjau -->
+            <div class="no-print w-full max-w-[210mm] mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-slate-300/80 shadow-2xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Pratinjau Langsung &bull; Ukuran <strong>A4 (210 &times; 297 mm)</strong></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-500">Zoom Layar:</span>
+                    <select id="zoom-select" onchange="changeZoom(this.value)" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none">
+                        <option value="1">100% (Normal)</option>
+                        <option value="0.9">90%</option>
+                        <option value="0.8">80%</option>
+                        <option value="0.7">70%</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Wrapper Kertas A4 -->
+            <div id="a4-wrapper" class="a4-wrapper origin-top transition-transform duration-200">
+                
+                <!-- DOKUMEN KERTAS A4 -->
+                <div id="document-a4" class="a4-paper font-surat text-[11.5pt] leading-[1.45]">
+                    
+                    <!-- KOP SURAT RESMI (LOGO IN FRONT OF TEXT) -->
+                    <header id="kop-surat-header" class="relative kop-logo-front">
+                        <div class="flex items-center gap-4">
+                            <!-- Logo Resmi CARAKA dari Google Drive + Fallback Perisai CARAKA -->
+                            <div id="kop-logo-wrapper" class="w-[82px] h-[86px] flex-shrink-0 flex items-center justify-center kop-logo-layer">
+                                <div class="kop-logo-badge w-full h-full flex items-center justify-center">
+                                    <img id="gdrive-logo-img"
+                                        src="https://lh3.googleusercontent.com/d/1eKEYShAbQlpqsyFExH8mNPcVRAJoxxYP"
+                                        alt="Logo PT Caraka Sakti Utama"
+                                        class="max-w-full max-h-full object-contain"
+                                        onerror="handleDriveLogoFallback(this)">
+                                    <svg id="default-logo-svg" viewBox="0 0 300 315" class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M 85 12 L 215 12 L 286 52 C 266 92 268 148 273 196 C 278 242 230 278 150 307 C 70 278 22 242 27 196 C 32 148 34 92 14 52 Z" fill="#2e3176"/>
+                                        <path d="M 87 19 L 213 19 L 273 53 L 27 53 Z" fill="#a28312"/>
+                                        <text x="150" y="45" text-anchor="middle" fill="#ffffff" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="29" letter-spacing="7">CARAKA</text>
+                                        <polygon points="150,68 157,91 182,91 162,105 169,128 150,114 131,128 138,105 118,91 143,91" fill="#b78f0c"/>
+                                        <polygon points="94,85 100,103 119,103 104,114 109,132 94,121 79,132 84,114 69,103 88,103" fill="#b78f0c"/>
+                                        <polygon points="206,85 212,103 231,103 216,114 221,132 206,121 191,132 196,114 181,103 200,103" fill="#b78f0c"/>
+                                        <g fill="#ffffff">
+                                            <path d="M 103 228 Q 150 242 197 228 L 191 278 Q 150 295 109 278 Z"/>
+                                            <path d="M 129 235 C 127 215 135 202 152 202 C 166 202 175 211 174 222 C 168 218 161 217 156 220 C 160 223 163 227 161 232 C 156 229 152 229 149 234 Z"/>
+                                            <path d="M 112 226 L 36 135 C 34 146 34 157 34 167 L 104 228 Z"/>
+                                            <path d="M 108 232 L 33 175 C 33 184 33 192 33 200 L 103 235 Z"/>
+                                            <path d="M 105 239 L 33 208 C 34 216 36 223 39 229 L 104 243 Z"/>
+                                            <path d="M 105 247 L 43 236 C 47 243 52 249 58 254 L 106 252 Z"/>
+                                            <path d="M 107 256 L 64 260 C 71 265 79 270 87 274 L 109 262 Z"/>
+                                            <path d="M 110 266 L 94 277 C 102 281 110 284 118 286 L 114 272 Z"/>
+                                            <path d="M 188 226 L 264 135 C 266 146 266 157 266 167 L 196 228 Z"/>
+                                            <path d="M 192 232 L 267 175 C 267 184 267 192 267 200 L 197 235 Z"/>
+                                            <path d="M 195 239 L 267 208 C 266 216 264 223 261 229 L 196 243 Z"/>
+                                            <path d="M 195 247 L 257 236 C 253 243 248 249 242 254 L 194 252 Z"/>
+                                            <path d="M 193 256 L 236 260 C 229 265 221 270 213 274 L 191 262 Z"/>
+                                            <path d="M 190 266 L 206 277 C 198 281 190 284 182 286 L 186 272 Z"/>
+                                        </g>
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <!-- Identitas Perusahaan -->
+                            <div class="flex-1 text-center kop-text-layer">
+                                <h2 class="text-[16.5pt] font-bold tracking-wide uppercase leading-tight text-slate-950">
+                                    PT. CARAKA SAKTI UTAMA
+                                </h2>
+                                <p class="text-[11.5pt] font-bold tracking-wider uppercase leading-tight mt-0.5 text-slate-900">
+                                    PUSAT PENDIDIKAN SATPAM JAWA BARAT
+                                </p>
+                                <p class="text-[9.5pt] leading-snug mt-1 text-slate-800">
+                                    Alamat : Jl. Pasar Inpres Kamarung Utara RT. 032 RW. 008 Pagaden, Subang
+                                </p>
+                                <p class="text-[9.5pt] leading-snug text-slate-800">
+                                    Nomor HP. 085248399537
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Garis Ganda Pembatas Kop -->
+                        <div class="kop-border"></div>
+                    </header>
+
+                    <!-- JUDUL SURAT & NOMOR OTOMATIS BERURUTAN -->
+                    <div class="text-center mb-3.5 kop-text-layer">
+                        <h3 class="text-[14pt] font-bold tracking-widest uppercase underline underline-offset-4 decoration-1">
+                            SURAT KETERANGAN
+                        </h3>
+                        <p class="text-[11.5pt] mt-1">
+                            Nomor : <span id="doc-no-surat">001/SK-CSU/XII/2026</span>
+                        </p>
+                    </div>
+
+                    <!-- BAGIAN YANG BERTANDA TANGAN DI BAWAH INI -->
+                    <div class="mb-3 kop-text-layer">
+                        <p class="mb-1.5">
+                            Yang bertanda tangan di bawah ini :
+                        </p>
+                        <table class="w-full border-collapse text-[11.5pt] leading-[1.5] ml-6">
+                            <tbody>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Nama</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 font-bold">Al Amin, MM</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Perusahaan</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5">PT. Caraka Sakti Utama</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Jabatan</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5">Direktur Utama</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="mt-2.5">
+                            Menerangkan bahwa :
+                        </p>
+                    </div>
+
+                    <!-- TABEL DATA ANGGOTA SATPAM (HURUF BESAR SEMUA PADA OUTPUT DATA PESERTA) -->
+                    <div class="mb-3 kop-text-layer">
+                        <table class="w-full border-collapse text-[11.5pt] leading-[1.5] ml-6">
+                            <tbody>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Nama</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 font-bold uppercase" id="doc-nama">......................................................</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Nomor KTA</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 uppercase" id="doc-no-kta">......................................................</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Nomor Registrasi Satpam</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 uppercase" id="doc-no-reg-satpam">......................................................</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Tanggal Terbit</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 uppercase" id="doc-tgl-terbit">......................................................</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Tanggal Kadaluarsa</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 uppercase" id="doc-tgl-kadaluarsa">......................................................</td>
+                                </tr>
+                                <tr>
+                                    <td class="w-[215px] align-top py-0.5">Alamat</td>
+                                    <td class="w-[18px] align-top py-0.5 text-center">:</td>
+                                    <td class="align-top py-0.5 uppercase" id="doc-alamat">......................................................</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ISI KETERANGAN & ESTIMASI 30 HARI KALENDER -->
+                    <div class="text-justify space-y-3 mt-3 kop-text-layer">
+                        <p class="indent-10">
+                            Nama tersebut di atas adalah benar anggota Satuan Pengamanan (Satpam) yang saat ini sedang dalam proses pengurusan perpanjangan Kartu Tanda Anggota (KTA) melalui <strong>PT. Caraka Sakti Utama</strong>. Adapun proses perpanjangan KTA diperkirakan selesai dalam waktu <strong>30 (tiga puluh) hari kalender</strong> setelah pembuatan surat keterangan ini, yaitu paling lambat pada tanggal <strong id="doc-tgl-estimasi">-</strong>.
+                        </p>
+                        <p class="indent-10">
+                            Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+                        </p>
+                    </div>
+
+                    <!-- BLOK TANDA TANGAN ELEKTRONIK DI SISI KIRI TANPA GARIS PENGHUBUNG -->
+                    <div class="mt-5 flex justify-start kop-text-layer">
+                        <div class="text-left text-[12pt] leading-[1.45] text-slate-950 font-surat">
+                            <p>Subang,</p>
+                            <p>pada tanggal <span id="doc-tgl-surat">-</span></p>
+                            <p class="mt-3">DIREKTUR UTAMA,</p>
+                            <div class="my-2 relative inline-flex items-center justify-center w-[92px] h-[92px] bg-white">
+                                <div id="qrcode-container" class="w-[88px] h-[88px] flex items-center justify-center"></div>
+                                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                    <span class="w-5 h-5 rounded-xs bg-white border border-slate-700 flex items-center justify-center text-[7px] font-bold tracking-tighter text-slate-900 font-ui shadow-2xs">
+                                        CSU
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="text-[10.5pt] text-slate-500 leading-snug">
+                                Ditandatangani secara elektronik
+                            </p>
+                            <p class="text-[12pt] text-slate-950 mt-0.5">
+                                AL AMIN, MM
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+                <!-- AKHIR DOKUMEN KERTAS A4 -->
+
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Daftar Nama Bulan Bahasa Indonesia
+        const BULAN_INDO = [
+            "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+        ];
+
+        // Daftar Angka Romawi untuk Nomor Surat
+        const ROMAWI_BULAN = [
+            "I", "II", "III", "IV", "V", "VI",
+            "VII", "VIII", "IX", "X", "XI", "XII"
+        ];
+
+        // Menyimpan tanggal terbit surat aktif (otomatis hari ini saat halaman dibuka atau dicetak)
+        let activeIssueDate = new Date();
+
+        /**
+         * Mengubah string tanggal YYYY-MM-DD menjadi objek Date lokal (tanpa pergeseran zona waktu)
+         */
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return null;
+            return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        }
+
+        /**
+         * Memformat objek Date menjadi format tanggal Indonesia: "14 Desember 2026"
+         */
+        function formatTanggalIndo(dateObj) {
+            if (!dateObj || isNaN(dateObj.getTime())) return "......................................................";
+            const tgl = dateObj.getDate();
+            const bln = BULAN_INDO[dateObj.getMonth()];
+            const thn = dateObj.getFullYear();
+            return `${tgl} ${bln} ${thn}`;
+        }
+
+        /**
+         * Menampilkan notifikasi toast elegan
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                info: 'bg-slate-900 text-white border-slate-700',
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                warning: 'bg-amber-600 text-white border-amber-500'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /**
+         * Mengambil urutan nomor surat terakhir dari localStorage (default: 1)
+         */
+        function getCurrentSequence() {
+            const raw = localStorage.getItem('csu_suket_seq_v1');
+            const parsed = parseInt(raw, 10);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+        }
+
+        /**
+         * Menyimpan urutan nomor surat ke localStorage
+         */
+        function saveSequence(num) {
+            const safeNum = Math.max(1, parseInt(num, 10) || 1);
+            localStorage.setItem('csu_suket_seq_v1', String(safeNum));
+        }
+
+        /**
+         * Memformat nomor urut menjadi format resmi: 001/SK-CSU/XII/2026
+         */
+        function formatNomorSurat(seqNum, dateObj) {
+            const targetDate = (dateObj && !isNaN(dateObj.getTime())) ? dateObj : new Date();
+            const urut3Digit = String(Math.max(1, seqNum)).padStart(3, '0');
+            const romawiBulan = ROMAWI_BULAN[targetDate.getMonth()];
+            const tahun = targetDate.getFullYear();
+            return `${urut3Digit}/SK-CSU/${romawiBulan}/${tahun}`;
+        }
+
+        /**
+         * Memperbarui QR Code verifikasi tanda tangan elektronik
+         */
+        function updateQRCode(noSurat, nama, tglSuratFormatted) {
+            const container = document.getElementById('qrcode-container');
+            if (!container) return;
+
+            const cleanNo = noSurat || '001/SK-CSU/XII/2026';
+            const cleanNama = nama || 'ANGGOTA SATPAM';
+            const cleanTgl = tglSuratFormatted || '-';
+
+            const verificationText = `TTE SAH | PT. CARAKA SAKTI UTAMA | No: ${cleanNo} | Nama: ${cleanNama} | Tanggal: ${cleanTgl} | Penandatangan: AL AMIN, MM (DIREKTUR UTAMA)`;
+
+            container.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: verificationText,
+                    width: 84,
+                    height: 84,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+        }
+
+        /**
+         * Sinkronisasi data anggota (huruf besar semua) dan tanggal otomatis (+30 hari kalender) ke pratinjau A4
+         */
+        function updatePreview() {
+            const currentSeq = getCurrentSequence();
+            const noSurat = formatNomorSurat(currentSeq, activeIssueDate);
+            document.getElementById('doc-no-surat').textContent = noSurat;
+
+            // Nama (Huruf Besar Semua)
+            const nama = document.getElementById('input-nama').value.trim().toUpperCase();
+            document.getElementById('doc-nama').textContent = nama || "......................................................";
+
+            // Nomor KTA (Huruf Besar Semua)
+            const noKta = document.getElementById('input-no-kta').value.trim().toUpperCase();
+            document.getElementById('doc-no-kta').textContent = noKta || "......................................................";
+
+            // Nomor Registrasi Satpam (Huruf Besar Semua)
+            const noRegSatpam = document.getElementById('input-no-reg-satpam').value.trim().toUpperCase();
+            document.getElementById('doc-no-reg-satpam').textContent = noRegSatpam || "......................................................";
+
+            // Tanggal Terbit (Huruf Besar Semua)
+            const tglTerbitObj = parseLocalDate(document.getElementById('input-tgl-terbit').value);
+            document.getElementById('doc-tgl-terbit').textContent = formatTanggalIndo(tglTerbitObj).toUpperCase();
+
+            // Tanggal Kadaluarsa (Huruf Besar Semua)
+            const tglKadaluarsaObj = parseLocalDate(document.getElementById('input-tgl-kadaluarsa').value);
+            document.getElementById('doc-tgl-kadaluarsa').textContent = formatTanggalIndo(tglKadaluarsaObj).toUpperCase();
+
+            // Alamat (Huruf Besar Semua)
+            const alamat = document.getElementById('input-alamat').value.trim().toUpperCase();
+            document.getElementById('doc-alamat').textContent = alamat || "......................................................";
+
+            // Tanggal Terbit Surat (hari ini saat dibuat/dicetak) & Estimasi Selesai (+30 hari kalender)
+            const formattedTglSurat = formatTanggalIndo(activeIssueDate);
+            document.getElementById('doc-tgl-surat').textContent = formattedTglSurat;
+
+            const tglEstimasiObj = new Date(
+                activeIssueDate.getFullYear(),
+                activeIssueDate.getMonth(),
+                activeIssueDate.getDate() + 30
+            );
+            document.getElementById('doc-tgl-estimasi').textContent = formatTanggalIndo(tglEstimasiObj);
+
+            // Perbarui QR Code Tanda Tangan Elektronik
+            updateQRCode(noSurat, nama, formattedTglSurat);
+        }
+
+        /**
+         * Mengosongkan / mereset form input anggota ke kondisi awal
+         */
+        function resetForm(keepToast = false) {
+            activeIssueDate = new Date();
+            document.getElementById('input-nama').value = "";
+            document.getElementById('input-no-kta').value = "";
+            document.getElementById('input-no-reg-satpam').value = "";
+            document.getElementById('input-tgl-terbit').value = "";
+            document.getElementById('input-tgl-kadaluarsa').value = "";
+            document.getElementById('input-alamat').value = "";
+
+            updatePreview();
+            if (!keepToast) {
+                showToast('Data anggota telah direset', 'info');
+            }
+        }
+
+        /**
+         * Fallback berlapis untuk Logo Google Drive PT Caraka Sakti Utama
+         */
+        let driveFallbackStep = 0;
+        function handleDriveLogoFallback(imgEl) {
+            driveFallbackStep++;
+            if (driveFallbackStep === 1) {
+                imgEl.src = 'https://drive.google.com/thumbnail?id=1eKEYShAbQlpqsyFExH8mNPcVRAJoxxYP&sz=w400';
+            } else {
+                imgEl.classList.add('hidden');
+                const svgEl = document.getElementById('default-logo-svg');
+                if (svgEl) svgEl.classList.remove('hidden');
+            }
+        }
+
+        function handleNavbarLogoFallback(imgEl) {
+            imgEl.classList.add('hidden');
+            const navSvg = document.getElementById('navbar-logo-svg');
+            if (navSvg) navSvg.classList.remove('hidden');
+        }
+
+        /**
+         * Mengatur skala zoom tampilan layar untuk pratinjau A4
+         */
+        function changeZoom(scale) {
+            const wrapper = document.getElementById('a4-wrapper');
+            wrapper.style.transform = `scale(${scale})`;
+        }
+
+        /**
+         * Memicu dialog cetak A4 / Simpan PDF dan menaikkan nomor urut surat untuk dokumen berikutnya
+         */
+        function handlePrint() {
+            activeIssueDate = new Date();
+            updatePreview();
+
+            const zoomSelect = document.getElementById('zoom-select');
+            if (zoomSelect.value !== '1') {
+                zoomSelect.value = '1';
+                changeZoom('1');
+            }
+
+            const originalTitle = document.title;
+            const namaAnggota = document.getElementById('input-nama').value.trim().toUpperCase().replace(/\s+/g, '_');
+            const noSuratClean = document.getElementById('doc-no-surat').textContent.trim().replace(/[\/\\:*?"<>|]/g, '-');
+
+            if (namaAnggota) {
+                document.title = `Suket_${noSuratClean}_${namaAnggota}`;
+            } else {
+                document.title = `Suket_${noSuratClean}_PT_Caraka_Sakti_Utama`;
+            }
+
+            window.print();
+
+            setTimeout(() => {
+                document.title = originalTitle;
+                const nextSeq = getCurrentSequence() + 1;
+                saveSequence(nextSeq);
+                activeIssueDate = new Date();
+                updatePreview();
+                showToast(`Surat dicetak. Nomor berikutnya siap: #${String(nextSeq).padStart(3, '0')}`, 'info');
+            }, 600);
+        }
+
+        // Pasang event listener real-time ke 6 input data anggota
+        const memberInputIds = [
+            'input-nama',
+            'input-no-kta',
+            'input-no-reg-satpam',
+            'input-tgl-terbit',
+            'input-tgl-kadaluarsa',
+            'input-alamat'
+        ];
+
+        memberInputIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', updatePreview);
+                el.addEventListener('change', updatePreview);
+            }
+        });
+
+        const TARGET_DRIVE_FOLDER_ID = "1gJhCNCu7dOrDB1bD7GofQWcRJVXZQE9U";
+        const DEFAULT_GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyEjNirVKxuRLCnOBWl8CoRNQ6XWs6_u4EknG2ZgBOREZXb-ow-a0XI5VJHHEtVYVJX/exec";
+
+        function buildPdfFileName() {
+            const namaAnggota = document.getElementById('input-nama').value.trim().toUpperCase().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+            const noSuratClean = document.getElementById('doc-no-surat').textContent.trim().replace(/[\/\:*?"<>|]/g, '-');
+            return namaAnggota
+                ? `Suket_${noSuratClean}_${namaAnggota}.pdf`
+                : `Suket_${noSuratClean}_PT_Caraka_Sakti_Utama.pdf`;
+        }
+
+        function getOnePageA4PdfOptions(fileName) {
+            return {
+                margin: 0,
+                filename: fileName,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    scrollY: 0,
+                    windowWidth: 794,
+                    windowHeight: 1122
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'portrait'
+                },
+                pagebreak: { mode: ['avoid-all'] }
+            };
+        }
+
+        async function renderSinglePagePdfWorker(fileName) {
+            const wrapper = document.getElementById('a4-wrapper');
+            const zoomSelect = document.getElementById('zoom-select');
+            const prevTransform = wrapper.style.transform;
+            const prevZoom = zoomSelect ? zoomSelect.value : '1';
+
+            wrapper.style.transform = 'none';
+            if (zoomSelect) zoomSelect.value = '1';
+
+            try {
+                const element = document.getElementById('document-a4');
+                const worker = html2pdf().set(getOnePageA4PdfOptions(fileName)).from(element).toPdf();
+                const pdf = await worker.get('pdf');
+                // Pastikan selalu hanya 1 halaman A4
+                while (pdf.internal.getNumberOfPages() > 1) {
+                    pdf.deletePage(pdf.internal.getNumberOfPages());
+                }
+                return pdf;
+            } finally {
+                wrapper.style.transform = prevTransform;
+                if (zoomSelect) zoomSelect.value = prevZoom;
+            }
+        }
+
+        async function handleDownloadDirectPdf() {
+            activeIssueDate = new Date();
+            updatePreview();
+            const fileName = buildPdfFileName();
+            showToast('Menyiapkan PDF A4 1 lembar...', 'info');
+            try {
+                const pdf = await renderSinglePagePdfWorker(fileName);
+                pdf.save(fileName);
+                const nextSeq = getCurrentSequence() + 1;
+                saveSequence(nextSeq);
+                updatePreview();
+                showToast(`PDF "${fileName}" berhasil diunduh`, 'success');
+            } catch (err) {
+                showToast(`Gagal membuat PDF: ${err.message}`, 'warning');
+            }
+        }
+
+        async function handleSaveToDrive() {
+            const gasUrl = DEFAULT_GAS_WEB_APP_URL;
+
+            activeIssueDate = new Date();
+            updatePreview();
+
+            const fileName = buildPdfFileName();
+
+            try {
+                const pdf = await renderSinglePagePdfWorker(fileName);
+                const pdfDataUri = pdf.output('datauristring');
+                const pdfBase64 = pdfDataUri.split(',')[1];
+
+                const payload = {
+                    folderId: TARGET_DRIVE_FOLDER_ID,
+                    fileName: fileName,
+                    pdfBase64: pdfBase64,
+                    nomorSurat: document.getElementById('doc-no-surat').textContent.trim(),
+                    tanggalSurat: document.getElementById('doc-tgl-surat').textContent.trim(),
+                    estimasiSelesai: document.getElementById('doc-tgl-estimasi').textContent.trim(),
+                    nama: document.getElementById('input-nama').value.trim().toUpperCase(),
+                    nomorKta: document.getElementById('input-no-kta').value.trim().toUpperCase(),
+                    nomorRegistrasiSatpam: document.getElementById('input-no-reg-satpam').value.trim().toUpperCase(),
+                    tanggalTerbitKta: document.getElementById('doc-tgl-terbit').textContent.trim(),
+                    tanggalKadaluarsaKta: document.getElementById('doc-tgl-kadaluarsa').textContent.trim(),
+                    alamat: document.getElementById('input-alamat').value.trim().toUpperCase()
+                };
+
+                const response = await fetch(gasUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (result && result.status === 'success') {
+                    const nextSeq = getCurrentSequence() + 1;
+                    saveSequence(nextSeq);
+                    updatePreview();
+                    showToast('PDF berhasil disimpan ke Google Drive!', 'success');
+                } else {
+                    throw new Error((result && result.message) || 'Respons server tidak valid');
+                }
+            } catch (err) {
+                showToast('Gagal menyimpan ke Google Drive', 'warning');
+            }
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            activeIssueDate = new Date();
+            if (window.innerWidth < 850) {
+                const autoScale = Math.max(0.45, (window.innerWidth - 32) / 794);
+                document.getElementById('a4-wrapper').style.transform = `scale(${autoScale.toFixed(2)})`;
+            }
+            updatePreview();
+        });
+    </script>
+</body>
+</html>
